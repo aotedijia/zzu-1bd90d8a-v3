@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0.0",
+  "chart_type": "heatmap",
+  "journal_preset": "nature_single",
+  "title": "Time-Course Log2FC Matrix (Example Only)",
+  "panel_label": "b",
+  "row_col": "gene",
+  "value_cols": ["0h", "6h", "12h", "24h"],
+  "x_label": "Treatment Duration",
+  "y_label": "Gene",
+  "cbar_label": "log2(Fold Change)",
+  "cmap": "RdBu_r",
+  "sample_size": "n = 6"
+}

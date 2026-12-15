@@ -1,0 +1,24 @@
+{
+  "operations": [
+    {
+      "op": "replace_text",
+      "find": "Expression Level (TPM)",
+      "replace": "Normalized Expression (TPM)",
+      "reason": "Clarify y-axis unit wording without redrawing plot"
+    },
+    {
+      "op": "recolor_series",
+      "old_color": "#d55e00",
+      "new_color": "#009e73",
+      "reason": "Switch Treated series color to Okabe-Ito bluish-green"
+    },
+    {
+      "op": "add_annotation",
+      "id": "ann-edited-note",
+      "x": 20,
+      "y": 14,
+      "text": "Revised in-place via edit_chart_svg.py",
+      "reason": "Record verifiable post-render annotation"
+    }
+  ]
+}

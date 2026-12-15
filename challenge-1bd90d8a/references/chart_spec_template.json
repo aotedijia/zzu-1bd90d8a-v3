@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "chart_type": "grouped_bar",
+  "journal_preset": "nature_double",
+  "title": "<Concise Chart Headline>",
+  "subtitle": "<Experimental condition & scope from source>",
+  "panel_label": "a",
+  "x_col": "<Exact column name in source CSV/XLSX>",
+  "y_col": "<Exact numeric column name>",
+  "group_col": "<Optional series/grouping column>",
+  "err_col": "<Optional error-bar column>",
+  "error_bar_type": "SD",
+  "sample_size": "n = <from source>",
+  "x_label": "<Category / Variable Name>",
+  "y_label": "<Measured Quantity (Exact Unit)>",
+  "y_scale": "linear",
+  "palette": "okabe_ito",
+  "show_values": true,
+  "transparent": false,
+  "significance": [
+    {"x1": 0, "x2": 1, "label": "*** p < 0.001"}
+  ],
+  "footnote": "<Source file, error-bar meaning & sample size>"
+}

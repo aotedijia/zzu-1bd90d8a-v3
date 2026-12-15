@@ -1,0 +1,9 @@
+gene,condition,expression_tpm,sd_tpm,n
+TP53,Control,18.4,2.1,6
+TP53,Treated,52.7,4.3,6
+CDKN1A,Control,12.1,1.6,6
+CDKN1A,Treated,64.2,5.1,6
+MYC,Control,48.5,3.9,6
+MYC,Treated,21.3,2.4,6
+BCL2,Control,34.2,2.8,6
+BCL2,Treated,19.8,2.2,6

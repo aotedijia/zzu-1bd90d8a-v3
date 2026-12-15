@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0.0",
+  "chart_type": "grouped_bar",
+  "journal_preset": "nature_double",
+  "title": "Illustrative Differential Gene Expression Under Drug Treatment (Example Only)",
+  "subtitle": "Source: sample_expression_data.csv (synthetic)",
+  "panel_label": "a",
+  "x_col": "gene",
+  "y_col": "expression_tpm",
+  "group_col": "condition",
+  "err_col": "sd_tpm",
+  "error_bar_type": "SD",
+  "sample_size": "n = 6 per group",
+  "x_label": "Gene Symbol",
+  "y_label": "Expression Level (TPM)",
+  "legend_title": "Condition",
+  "palette": "okabe_ito",
+  "show_values": true,
+  "significance": [
+    {"x1": "TP53", "x2": "CDKN1A", "label": "*** p < 0.001 (Treated vs Control)"}
+  ]
+}
