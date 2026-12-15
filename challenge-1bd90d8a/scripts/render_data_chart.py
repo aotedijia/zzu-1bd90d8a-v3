@@ -441,7 +441,8 @@ def main() -> int:
                     else:
                         bottoms[xi] += yv
                 if spec.get("show_values", False) and not horizontal:
-                    val_str = f"{yv:g}" + (f"\n(n={nv})" if (nv and n_col) else "")
+                    num_fmt = (f"{yv:.3g}" if (0 < abs(yv) < 0.05) else (f"{yv:.2f}".rstrip("0").rstrip(".") or "0"))
+                    val_str = num_fmt + (f"\n(n={nv})" if (nv and n_col) else "")
                     pending_val_labels.append((pos, yv, bot_val if yv < 0 else top_val, val_str))
 
         if has_neg_bar and has_pos_bar:
@@ -533,7 +534,13 @@ def main() -> int:
             line_obj = ax.plot(xs, ys, color=col, marker=mk, linestyle=ls, linewidth=lw_pt, markersize=5.2, label=gv)[0]
             line_obj.set_gid(sanitize_gid(f"series-{gv}"))
             if err_col and any(e is not None for e in es):
-                ax.errorbar(xs, ys, yerr=[e or 0.0 for e in es], fmt="none", ecolor=col, elinewidth=1.0, capsize=2.8, alpha=0.85)
+                y_is_log = str(spec.get("y_scale") or "linear").lower() == "log"
+                if y_is_log:
+                    lows = [min(e or 0.0, max(0.0, y_i * 0.82)) for y_i, e in zip(ys, es)]
+                    highs = [e or 0.0 for e in es]
+                    ax.errorbar(xs, ys, yerr=[lows, highs], fmt="none", ecolor=col, elinewidth=1.0, capsize=2.8, alpha=0.85)
+                else:
+                    ax.errorbar(xs, ys, yerr=[e or 0.0 for e in es], fmt="none", ecolor=col, elinewidth=1.0, capsize=2.8, alpha=0.85)
             for ridx, xv_i, yv_i, ev_i in pts:
                 sc = ax.scatter([xv_i], [yv_i], color=col, marker=mk, s=22, zorder=4)
                 gid = bind_element(f"pt-r{ridx}-{gv}", ridx, {"x_col": x_col, "y_col": y_col, "group": gv, "x": xv_i, "y": yv_i, "err": ev_i})
@@ -580,14 +587,21 @@ def main() -> int:
                 place_non_overlapping_labels(ax, volc_labels, max(6.2, tick_pt - 0.8))
             ax.legend(frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1", fontsize=tick_pt, loc="best")
         elif chart_type == "dotplot":
+            from matplotlib.colors import Normalize, TwoSlopeNorm  # type: ignore
+
             x_cats = ordered_unique(x_col, spec.get("category_order"))
             y_cats = ordered_unique(y_col)
             s_vals = [to_float(r.get(size_col)) for r in rows] if size_col else []
-            s_max = max((v for v in s_vals if v is not None), default=1.0) or 1.0
+            s_nonnull = [v for v in s_vals if v is not None]
+            s_min = min(s_nonnull, default=0.0)
+            s_max = max(s_nonnull, default=1.0) or 1.0
             c_vals = [to_float(r.get(color_col)) for r in rows] if color_col else []
             c_min = min((v for v in c_vals if v is not None), default=0.0)
             c_max = max((v for v in c_vals if v is not None), default=1.0)
-            cmap = plt.get_cmap(spec.get("cmap") or "viridis")
+            cmap_name = str(spec.get("cmap") or ("RdBu_r" if c_min < 0 < c_max else "viridis"))
+            cmap = plt.get_cmap(cmap_name)
+            div_cmaps = {"rdbu", "rdbu_r", "coolwarm", "coolwarm_r", "bwr", "bwr_r", "seismic", "seismic_r", "piyg", "piyg_r", "prgn", "prgn_r", "brbg", "brbg_r", "puor", "puor_r"}
+            c_norm = TwoSlopeNorm(vmin=c_min, vcenter=0.0, vmax=c_max) if (cmap_name.lower() in div_cmaps and c_min < 0 < c_max) else Normalize(vmin=c_min, vmax=c_max if c_max > c_min else c_min + 1.0)
             mappable = None
             for ridx, r in enumerate(rows, start=1):
                 xs, ys = str(r.get(x_col, "")).strip(), str(r.get(y_col, "")).strip()
@@ -598,15 +612,24 @@ def main() -> int:
                 if sv is None or cv is None:
                     skipped_rows.append({"row_index": ridx, "reason": "Non-numeric size/color"})
                     continue
-                sz = 28.0 + 180.0 * (sv / s_max)
-                sc = ax.scatter([x_cats.index(xs)], [y_cats.index(ys)], s=[sz], c=[cv], cmap=cmap, vmin=c_min, vmax=c_max, edgecolors="#1E293B", linewidths=0.6)
+                sz = 32.0 + 180.0 * (sv / s_max)
+                sc = ax.scatter([x_cats.index(xs)], [y_cats.index(ys)], s=[sz], c=[cv], cmap=cmap, norm=c_norm, edgecolors="#1E293B", linewidths=0.65, zorder=3)
                 mappable = sc
                 gid = bind_element(f"dot-r{ridx}", ridx, {"x": xs, "y": ys, "size": sv, "color": cv})
                 sc.set_gid(gid)
+            ax.set_xlim(-0.55, len(x_cats) - 0.45)
+            ax.set_ylim(-0.55, len(y_cats) - 0.45)
             ax.set_xticks(range(len(x_cats)))
             ax.set_xticklabels(x_cats, fontsize=tick_pt, rotation=24 if len(x_cats) > 5 else 0)
             ax.set_yticks(range(len(y_cats)))
             ax.set_yticklabels(y_cats, fontsize=tick_pt)
+            if size_col and s_nonnull:
+                ref_vals = sorted({round(s_min, 2), round((s_min + s_max) / 2.0, 2), round(s_max, 2)})
+                handles = [
+                    ax.scatter([], [], s=32.0 + 180.0 * (rv / s_max), color="#94A3B8", edgecolors="#1E293B", linewidths=0.6, label=f"{rv:g}")
+                    for rv in ref_vals
+                ]
+                ax.legend(handles=handles, title=spec.get("size_label") or size_col, loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=len(handles), frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1", fontsize=max(6.2, tick_pt - 0.6), title_fontsize=max(6.5, tick_pt - 0.4), handletextpad=0.4, columnspacing=1.0)
             if mappable is not None and color_col:
                 cb = fig.colorbar(mappable, ax=ax, pad=0.02)
                 if cb.solids is not None:
@@ -836,7 +859,10 @@ def main() -> int:
 
     # Titles, panel label & scientific footnote (constrained_layout-safe!)
     if spec.get("title"):
-        has_top_leg = (chart_type in {"bar", "grouped_bar", "stacked_bar"} and not bool(spec.get("horizontal", False)) and bool(group_col))
+        has_top_leg = (
+            (chart_type in {"bar", "grouped_bar", "stacked_bar"} and not bool(spec.get("horizontal", False)) and bool(group_col))
+            or (chart_type == "dotplot" and bool(size_col))
+        )
         if has_top_leg:
             fig.suptitle(str(spec["title"]), fontsize=title_pt, fontweight="bold", color="#0F172A")
         else:
